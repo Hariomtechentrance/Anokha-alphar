@@ -1,0 +1,13 @@
+# One-command deploy on any server with Docker:  docker compose up -d --build
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file: .env.production
+    volumes:
+      - anokha-data:/data
+
+volumes:
+  anokha-data:

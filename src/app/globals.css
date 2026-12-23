@@ -1,0 +1,223 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #fbf5ea;
+  --color-sand: #f4e7d1;
+  --color-ink: #2a1410;
+  --color-ink-soft: #6e5448;
+  --color-line: #e8d8bf;
+
+  /* Brand: maroon (deep end) to gold (light end) */
+  --color-brand-50: #fdf7ec;
+  --color-brand-100: #f8ead0;
+  --color-brand-200: #f1d6a2;
+  --color-brand-300: #e7bd70;
+  --color-brand-400: #dba653;
+  --color-brand-500: #c9862f;
+  --color-brand-600: #9a3a2b;
+  --color-brand-700: #7a2427;
+  --color-brand-800: #611b1f;
+  --color-brand-900: #4b1518;
+  --color-brand-950: #2f0c0e;
+
+  --color-maroon: #5a1a1d;
+  --color-maroon-deep: #3e1013;
+  --color-gold: #d4a24a;
+  --color-gold-light: #f1d08a;
+  --color-gold-dark: #a5732a;
+  --color-saffron: #e3862c;
+
+  --color-leaf-50: #eef8f0;
+  --color-leaf-100: #d5eedb;
+  --color-leaf-500: #2f8a4f;
+  --color-leaf-600: #24723f;
+  --color-leaf-700: #1d5c33;
+
+  --color-chili-500: #d23f27;
+  --color-chili-600: #b4321f;
+
+  --shadow-soft: 0 1px 2px rgb(62 16 19 / 0.04), 0 8px 24px -8px rgb(62 16 19 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(62 16 19 / 0.05), 0 22px 44px -16px rgb(62 16 19 / 0.32);
+
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-pop: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-spin-slow: spin 40s linear infinite;
+  --animate-marquee: marquee 45s linear infinite;
+  --animate-kenburns: kenburns 18s ease-in-out infinite alternate;
+  --animate-shine: shine 3.5s ease-in-out infinite;
+  --animate-ride: ride 0.8s ease-in-out infinite;
+  --animate-steam: steam 1.8s ease-out infinite;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @keyframes kenburns {
+    from { transform: scale(1.02) translate(0, 0); }
+    to { transform: scale(1.14) translate(-2%, -1.5%); }
+  }
+  @keyframes ride {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-3px) rotate(2deg); }
+  }
+  @keyframes steam {
+    0% { opacity: 0; transform: translateY(4px) scale(0.8); }
+    40% { opacity: 0.9; }
+    100% { opacity: 0; transform: translateY(-14px) scale(1.2); }
+  }
+  @keyframes shine {
+    0%, 60% { background-position: 200% 0; }
+    100% { background-position: -100% 0; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-12px) rotate(2deg); }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-hindi: var(--font-rozha), "Noto Serif Devanagari", serif;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-cream text-ink antialiased;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  ::selection {
+    @apply bg-brand-200 text-brand-950;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+}
+
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition duration-200 select-none active:scale-[.97] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand-700 text-white shadow-lg shadow-brand-700/25 hover:bg-brand-800;
+  }
+  .btn-dark {
+    @apply bg-ink text-cream hover:bg-brand-950;
+  }
+  .btn-outline {
+    @apply border border-line bg-white text-ink hover:border-brand-300 hover:bg-brand-50;
+  }
+  .btn-ghost {
+    @apply text-ink-soft hover:bg-brand-50 hover:text-ink;
+  }
+  .btn-danger {
+    @apply bg-chili-600 text-white hover:bg-chili-500;
+  }
+  .btn-sm {
+    @apply px-3.5 py-1.5 text-xs;
+  }
+  .btn-lg {
+    @apply px-7 py-3.5 text-base;
+  }
+  .input {
+    @apply block w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink shadow-xs outline-none transition placeholder:text-stone-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-100;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+  .card {
+    @apply rounded-3xl border border-line/70 bg-white shadow-soft;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset;
+  }
+  .eyebrow {
+    @apply text-xs font-bold tracking-[0.18em] text-brand-700 uppercase;
+  }
+}
+
+.bg-grain {
+  background-image: radial-gradient(rgb(61 23 10 / 0.06) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Madhubani-style motif used on dark brand surfaces */
+.bg-motif {
+  background-image: url("/brand/motif.svg");
+  background-size: 44px 44px;
+}
+.text-gold-gradient {
+  background: linear-gradient(100deg, #f1d08a 0%, #d4a24a 40%, #fff1c9 50%, #d4a24a 60%, #f1d08a 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.border-tri {
+  background-image: url("/brand/tri.svg");
+  background-repeat: repeat-x;
+  background-size: 16px 10px;
+  height: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}
+
+/* Legal pages */
+.policy ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.policy ul > li + li {
+  margin-top: 0.4rem;
+}
+.policy ul > li::marker {
+  color: var(--color-gold-dark);
+}
+.policy section a:not(.btn) {
+  color: var(--color-brand-700);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.policy strong {
+  color: var(--color-ink);
+}
