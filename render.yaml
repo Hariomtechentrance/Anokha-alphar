@@ -1,0 +1,45 @@
+# Render Blueprint for Anokha Alpahar.
+# In Render: New → Blueprint → pick this GitHub repository. Render asks for the values marked "sync: false".
+#
+# - One web service on Render's Node runtime, with a 1 GB disk at /var/data for the database and uploaded photos.
+# - A disk needs a paid instance. No plan is set below, so Render uses its smallest paid one (0.5 CPU, 512 MB).
+# - Keep it at ONE instance: the database is a file on that disk.
+# - Each deploy has a few seconds of downtime (Render stops the old instance before starting the new one when a disk is attached).
+services:
+  - type: web
+    name: anokha-alpahar
+    runtime: node
+    region: singapore # Render's closest region to India
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: anokha-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      # Node 22 is the version this app is built and tested with (new Render services would otherwise get a newer one)
+      - key: NODE_VERSION
+        value: "22"
+      # Database + uploaded photos live on the disk, so they survive deploys
+      - key: DATA_DIR
+        value: /var/data
+      # Render's edge puts the visitor's real address in True-Client-IP. Without this, every customer looks like
+      # Render's proxy and they all share one set of order/login limits.
+      - key: CLIENT_IP_HEADER
+        value: true-client-ip
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # Signs login sessions. Generated once by Render; don't change it later or everyone is logged out.
+      - key: AUTH_SECRET
+        generateValue: true
+      # Your web address, e.g. https://anokha-alpahar.onrender.com, or your own domain once it's connected
+      - key: SITE_URL
+        sync: false
+      # The first admin login. The password must be at least 10 characters (not Admin@123), or no admin is created.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Customer sign-up / login by OTP: add SMS_PROVIDER and its keys (see .env.example) under Environment
+      # when your SMS account is ready. Until then customers can still order as guests.

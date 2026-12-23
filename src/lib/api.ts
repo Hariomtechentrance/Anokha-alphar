@@ -89,18 +89,47 @@ function handleError(e: unknown) {
   return fail("Something went wrong. Please try again.", 500);
 }
 
-/**
- * The visitor's IP address, for rate limits.
- * Each proxy in front of the site (Nginx, Caddy, Render, Railway, Cloudflare...) adds the address it saw to the END of
- * X-Forwarded-For. Anything before that can be typed in by the visitor, so we count from the right:
- * TRUSTED_PROXIES is how many proxies you run in front of the app (default 1; e.g. 2 for Cloudflare in front of Render).
- */
+/** The visitor's IP address, for rate limits (see clientIpFrom). */
 export function clientIp(req: Request) {
+  return clientIpFrom(req.headers);
+}
+
+/**
+ * The visitor's IP address, from the request headers.
+ *
+ * CLIENT_IP_HEADER names a header that your host's edge sets to the visitor's address, replacing any value the visitor
+ * sent. On Render that's `true-client-ip` (render.yaml sets it); with Cloudflare in front of your own server, `cf-connecting-ip`.
+ *
+ * Without it, X-Forwarded-For is used. Each proxy adds the address it saw to the END, and anything before that can be
+ * typed in by the visitor, so we count from the right: TRUSTED_PROXIES is how many proxies run in front of the app
+ * (default 1, right for one Nginx/Caddy or Railway). Don't rely on it on Render: its last entry is Render's own proxy.
+ */
+export function clientIpFrom(headers: { get(name: string): string | null }) {
+  const named = process.env.CLIENT_IP_HEADER?.trim().toLowerCase();
+  if (named) {
+    const ip = headers.get(named)?.split(",")[0].trim();
+    if (ip) return ip.slice(0, 64);
+  }
   const hops = Math.max(1, Math.floor(Number(process.env.TRUSTED_PROXIES)) || 1);
-  const chain = (req.headers.get("x-forwarded-for") ?? "")
+  const chain = (headers.get("x-forwarded-for") ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
   if (chain.length) return chain[Math.max(0, chain.length - hops)].slice(0, 64);
-  return req.headers.get("x-real-ip")?.trim().slice(0, 64) || "local";
+  return headers.get("x-real-ip")?.trim().slice(0, 64) || "local";
+}
+
+/**
+ * True for addresses of a proxy or private network rather than a visitor on the internet. If the store sees the admin
+ * at one of these on the live site, every customer probably looks the same, and they'd all share one set of limits.
+ */
+export function isInternalIp(ip: string) {
+  const v = ip.toLowerCase().replace(/^::ffff:/, "");
+  if (v === "local" || v === "localhost" || v === "::1") return true;
+  if (/^f[cd][0-9a-f]{2}:/.test(v) || v.startsWith("fe80:")) return true;
+  const m = v.match(/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
+  if (!m) return false;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
 }

@@ -7,7 +7,8 @@ export function GET() {
   try {
     db().prepare("SELECT 1").get();
     return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (e) {
+    console.error("[health] database unavailable:", (e as Error).message);
     return Response.json({ ok: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }

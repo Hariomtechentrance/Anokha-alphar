@@ -18,6 +18,12 @@ npm run build
 npm start
 ```
 
+To check that everything works before you deploy (orders, admin, accepting, cancelling, refunds, logins, coupons…):
+
+```bash
+npm run build && npm run test:e2e   # about 250 checks; uses throwaway databases, never your data/ folder
+```
+
 The database (`data/store.db`) is created automatically on first start. It comes with the menu,
 a `WELCOME10` coupon and the admin account.
 
@@ -168,8 +174,10 @@ The admin dashboard shows a **"Before you go live"** list until everything below
    - `ADMIN_EMAIL` / `ADMIN_PASSWORD`: used once, to create the first admin on a new database. The password must be
      at least 10 characters and not the example one, or **no admin account is created** (the shop still works, and
      the admin login page tells you what to fix). Set it and restart.
-   - `TRUSTED_PROXIES`: leave it out on Railway, Render, Fly.io or behind one Nginx/Caddy. Set it to `2` if Cloudflare
-     sits in front of those. It tells the app which address is the visitor's, for the login and order limits.
+   - `CLIENT_IP_HEADER` / `TRUSTED_PROXIES`: tell the app which address is the visitor's, for the login and order limits.
+     On Render, `render.yaml` sets `CLIENT_IP_HEADER=true-client-ip`. With Cloudflare in front of your own server use
+     `cf-connecting-ip`. Behind one Nginx/Caddy or on Railway, leave both out. If every visitor looks the same, the
+     admin dashboard warns you.
    - `SMS_PROVIDER` and its keys, so customers can sign up and log in with OTP (see "Customer login")
    - `GOOGLE_CLIENT_ID` (optional), for "Continue with Google"
    - In Admin → Settings, add your **FSSAI licence number** (shown in the footer and policies)
@@ -205,17 +213,40 @@ What you need to do:
 volume (Railway, Render with a disk, Fly.io, DigitalOcean, Hostinger VPS, etc.). Serverless hosts like
 Vercel or Netlify will lose your orders.
 
-### Option A: Docker (any VPS, Railway, Render, Fly.io)
+### Option A: Render (set up by `render.yaml`)
+
+1. Push this repository to GitHub.
+2. In Render, choose **New → Blueprint** and pick the repository. Render reads `render.yaml` and creates one web
+   service (Node runtime, Singapore region) with a 1 GB disk at `/var/data` for the database and uploaded photos.
+3. Fill in what it asks for:
+   - `SITE_URL`: `https://<service-name>.onrender.com` for now. Change it when your own domain is connected.
+   - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: your admin login. The password needs 10+ characters.
+4. Click **Apply** and wait until the service shows **Live**. Open `/admin`, log in, and work through
+   "Before you go live" on the dashboard.
+5. When your SMS account is ready, add `SMS_PROVIDER` and its keys under the service's **Environment**. Render redeploys.
+
+Good to know:
+- A disk needs a paid instance. The Blueprint uses Render's smallest paid one. Keep it at **one** instance.
+- Every push to `main` deploys again. Each deploy has a few seconds of downtime: with a disk, Render stops the old
+  instance before it starts the new one.
+- Render takes a snapshot of the disk every day and keeps it for 7 days.
+- Use the Blueprint on Render, not the Dockerfile. The Docker image runs as a normal user, and Render's disks may not
+  let it write. Also don't set `NODE_ENV` yourself: the build needs the dev packages that `npm ci` would then skip.
+- Your own domain: in the service, **Settings → Custom Domains**. Render adds https by itself. Then update `SITE_URL`
+  (and the Google sign-in origins, if you use it).
+
+### Option B: Docker (any VPS, Railway, Fly.io)
 
 ```bash
 cp .env.example .env.production     # fill in SITE_URL, AUTH_SECRET, ADMIN_PASSWORD
 docker compose up -d --build        # runs on port 3000, data kept in the "anokha-data" volume
 ```
 
-On Railway or Render, deploy from the repo (they detect the `Dockerfile`), add a volume/disk mounted at `/data`,
-and add the environment variables. The health check is `/api/health`.
+On Railway, deploy from the repo (it detects the `Dockerfile`), add a volume mounted at `/data`,
+and add the environment variables. The health check is `/api/health`. The image runs as the `node` user: if the logs
+say "Can't open the database", the volume isn't writable by that user (see your host's docs on volume permissions).
 
-### Option B: plain Node.js on a VPS
+### Option C: plain Node.js on a VPS
 
 ```bash
 npm ci

@@ -24,9 +24,18 @@ export function nowISO() {
 /** Returns the shared SQLite connection, creating + migrating + seeding it on first use. */
 export function db(): Database.Database {
   if (!global.__anokhaDb) {
-    fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-    const conn = new Database(DB_PATH);
+    let conn: Database.Database;
+    try {
+      fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+      fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+      conn = new Database(DB_PATH);
+    } catch (e) {
+      // Usually a missing or read-only disk: say where we tried to write, so the host's logs show what to fix
+      throw new Error(
+        `Can't open the database at ${DB_PATH} (${(e as Error).message}). DATA_DIR must be a folder the app can write to that is kept ` +
+          "between deploys (on Render: the disk's mount path, /var/data in render.yaml)."
+      );
+    }
     conn.pragma("journal_mode = WAL");
     conn.pragma("foreign_keys = ON");
     conn.pragma("busy_timeout = 5000");

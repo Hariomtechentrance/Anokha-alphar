@@ -1,9 +1,11 @@
 import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, ChefHat, IndianRupee, Plus, ReceiptText, ShoppingBag, Users } from "lucide-react";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { SalesChart } from "@/components/admin/SalesChart";
 import { PageHeader, Panel } from "@/components/admin/ui";
 import { AutoRefresh } from "@/components/ui/AutoRefresh";
 import { PaymentBadge, StatusBadge } from "@/components/ui/bits";
+import { clientIpFrom, isInternalIp } from "@/lib/api";
 import { checkPassword, requireAdminPage } from "@/lib/auth";
 import { DEFAULT_SETTINGS, DEV_ADMIN_PASSWORD } from "@/lib/db";
 import { compactInr, inr, STATUS_META, timeAgo } from "@/lib/format";
@@ -27,6 +29,8 @@ export default async function DashboardPage() {
   const revDelta = s.yesterday.revenue ? Math.round(((s.today.revenue - s.yesterday.revenue) / s.yesterday.revenue) * 100) : null;
   const maxTop = Math.max(1, ...s.topProducts.map((p) => p.qty));
   const refundsOpen = openRefundCount();
+  // How the store reads visitors' addresses: if even the admin shows up as a proxy/private address, all customers share limits
+  const seenAs = clientIpFrom(await headers());
 
   // Things still set to the sample values that ship with the store
   const launchTodo = [
@@ -42,6 +46,10 @@ export default async function DashboardPage() {
     settings.upi_id === DEFAULT_SETTINGS.upi_id && settings.enable_upi && { t: "Add your real UPI ID so payments reach you", href: "/admin/settings" },
     settings.address === DEFAULT_SETTINGS.address && { t: "Add your kitchen / shop address", href: "/admin/settings" },
     settings.email === DEFAULT_SETTINGS.email && { t: "Add your contact email", href: "/admin/settings" },
+    process.env.NODE_ENV === "production" && isInternalIp(seenAs) && {
+      t: `Every visitor looks like ${seenAs}, so all customers share one set of order and login limits. On Render set CLIENT_IP_HEADER=true-client-ip (behind Cloudflare: cf-connecting-ip) and redeploy`,
+      href: null,
+    },
     process.env.NODE_ENV === "production" && !process.env.SITE_URL && { t: "Set SITE_URL on your server (your web address, for Google & share links)", href: null },
     !smsProvider() && {
       t:
